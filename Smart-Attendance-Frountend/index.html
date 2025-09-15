@@ -1,127 +1,127 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8" />
-  <title>Smart Attendance (Hackathon Demo)</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Attendance System</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-  <header class="topbar">
-    <h1>Smart Attendance — Hackathon Demo</h1>
-    <nav>
-      <button onclick="showSection('home')">Home</button>
-      <button onclick="showSection('register')">Register</button>
-      <button onclick="showSection('adminLogin')">Admin</button>
-      <button onclick="showSection('studentLogin')">Student</button>
-    </nav>
-  </header>
 
-  <main class="container">
+  <!-- Navigation -->
+  <nav>
+    <ul>
+      <li><a href="#" onclick="showSection('dashboard')">Dashboard</a></li>
+      <li><a href="#" onclick="showSection('students')">Students</a></li>
+      <li><a href="#" onclick="showSection('attendance')">Attendance</a></li>
+      <li><a href="#" onclick="logout()">Logout</a></li>
+    </ul>
+  </nav>
 
-    <!-- HOME -->
-    <section id="home" class="section">
-      <h2>Welcome</h2>
-      <p>Quick demo of smart attendance. Register students with a face snapshot. Admin can scan faces to mark attendance.</p>
-    </section>
+  <!-- Login Section -->
+  <section id="login" class="page active">
+    <div class="login-container">
+      <h2>Smart Attendance System</h2>
+      <div class="login-form">
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <label><input type="checkbox" onclick="togglePassword()"> Show Password</label>
+        <label><input type="checkbox" id="rememberMe"> Remember Me</label>
+        <button onclick="login()">Login</button>
+        <p id="errorMsg" class="error"></p>
+      </div>
+    </div>
+  </section>
 
-    <!-- REGISTER -->
-    <section id="register" class="section hidden">
-      <h2>Student Registration</h2>
-      <div class="card form">
-        <input id="reg_name" placeholder="Full name" />
-        <input id="reg_roll" placeholder="Roll number" />
-        <input id="reg_class" placeholder="Class (e.g., BTech CS)" />
-        <input id="reg_section" placeholder="Section" />
-        <div class="row">
-          <button onclick="startCameraForRegistration()">Capture Face</button>
-          <button onclick="saveRegistration()">Save Registration</button>
+  <!-- Dashboard Section -->
+  <section id="dashboard" class="page">
+    <div class="container">
+      <h1 id="welcomeMsg">Welcome</h1>
+      <div class="stats">
+        <div class="card">
+          <h3>Total Students</h3>
+          <p id="totalStudents">0</p>
         </div>
-        <small id="reg_msg" class="muted"></small>
-
-        <div id="reg_cam" class="camera hidden">
-          <video id="reg_video" autoplay playsinline></video>
-          <canvas id="reg_canvas" width="320" height="240" class="hidden"></canvas>
-          <div class="row">
-            <button onclick="captureRegistrationSnapshot()">Take Snapshot</button>
-            <button onclick="stopRegistrationCamera()">Close Camera</button>
-          </div>
-          <div id="reg_preview" class="muted"></div>
+        <div class="card">
+          <h3>Attendance Today</h3>
+          <p id="attendanceToday">0</p>
+        </div>
+        <div class="card">
+          <h3>Absent Students</h3>
+          <p id="absentStudents">0</p>
         </div>
       </div>
-    </section>
-
-    <!-- ADMIN LOGIN -->
-    <section id="adminLogin" class="section hidden">
-      <h2>Admin Login</h2>
-      <div class="card">
-        <input id="admin_pwd" type="password" placeholder="Admin password" />
-        <div class="row">
-          <button onclick="loginAdmin()">Login as Admin</button>
-          <button onclick="showSection('home')">Cancel</button>
-        </div>
-        <small class="muted">Default password: <strong>chairpass</strong> (demo)</small>
+      <div class="recent">
+        <h3>Recent Attendance</h3>
+        <ul id="recentList"></ul>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- ADMIN DASHBOARD -->
-    <section id="adminDash" class="section hidden">
-      <h2>Admin Dashboard</h2>
+  <!-- Students Section -->
+  <section id="students" class="page">
+    <div class="container">
+      <h1>Students List</h1>
+      <button onclick="showAddStudentForm()">Add New Student</button>
+      <input type="text" id="searchStudent" placeholder="Search Students..." onkeyup="searchStudent()">
 
-      <div class="card">
-        <div class="row">
-          <button onclick="showStudentTable()">Student List</button>
-          <button onclick="startFaceScanForAdmin()">Start Face Scan</button>
-          <button onclick="exportAttendanceCSV()">Export Attendance CSV</button>
-          <button onclick="adminLogout()">Logout</button>
-        </div>
+      <table id="studentsTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Class</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
 
-        <div id="scan_area" class="camera hidden">
-          <h4>Face Scan (Admin)</h4>
-          <video id="scan_video" autoplay playsinline></video>
-          <canvas id="scan_canvas" width="320" height="240" class="hidden"></canvas>
-          <div class="row">
-            <button onclick="captureScanSnapshot()">Scan Snapshot</button>
-            <button onclick="stopScanCamera()">Stop Scan</button>
-          </div>
-          <div id="scan_msg" class="muted"></div>
-        </div>
-
-        <div id="students_table" class="table-area"></div>
+      <div id="studentForm" class="modal">
+        <h3>Add/Edit Student</h3>
+        <input type="text" id="studentId" placeholder="ID">
+        <input type="text" id="studentName" placeholder="Name">
+        <input type="text" id="studentClass" placeholder="Class">
+        <button onclick="saveStudent()">Save</button>
+        <button onclick="hideAddStudentForm()">Cancel</button>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- STUDENT LOGIN -->
-    <section id="studentLogin" class="section hidden">
-      <h2>Student Login</h2>
-      <div class="card">
-        <input id="student_roll" placeholder="Enter Roll number" />
-        <div class="row">
-          <button onclick="loginStudent()">Login</button>
-          <button onclick="showSection('home')">Cancel</button>
-        </div>
+  <!-- Attendance Section -->
+  <section id="attendance" class="page">
+    <div class="container">
+      <h1>Mark Attendance</h1>
+      <input type="date" id="attendanceDate" value="">
+      <button onclick="markAllPresent()">Mark All Present</button>
+      <button onclick="markAllAbsent()">Mark All Absent</button>
+
+      <table id="attendanceTable">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <!-- Facial Scan Feature -->
+      <h2>Face Scan Attendance</h2>
+      <div class="face-scan-container">
+        <video id="webcam" autoplay muted playsinline width="400" height="300"></video>
+        <canvas id="scanCanvas" width="400" height="300"></canvas>
+        <button onclick="startFaceScan()">Start Face Scan</button>
       </div>
-    </section>
-
-    <!-- STUDENT DASH -->
-    <section id="studentDash" class="section hidden">
-      <h2>Student Dashboard</h2>
-      <div class="card">
-        <div id="student_info"></div>
-        <h4>Your Attendance</h4>
-        <div id="student_attendance"></div>
-        <div class="row">
-          <button onclick="studentLogout()">Logout</button>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="footer">
-    <small>Demo — face recognition simulated with a simple color-embedding. Not production-ready.</small>
-  </footer>
+      <p id="scanStatus">Status: Waiting</p>
+    </div>
+  </section>
 
   <script src="script.js"></script>
 </body>
+
 </html>
