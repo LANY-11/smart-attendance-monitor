@@ -1,161 +1,188 @@
-// Global Data
+// ----- Data Storage -----
 let students = JSON.parse(localStorage.getItem("students")) || [];
+let studentPhotos = JSON.parse(localStorage.getItem("studentPhotos")) || {};
 let attendance = JSON.parse(localStorage.getItem("attendance")) || {};
-let currentUser = localStorage.getItem("currentUser") || "";
 
-// Show Sections
-function showSection(sectionId) {
+// ----- Navigation -----
+function showSection(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  document.getElementById(sectionId).classList.add('active');
-  if (sectionId === "dashboard") renderDashboard();
-  if (sectionId === "students") renderStudents();
-  if (sectionId === "attendance") renderAttendance();
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav ul li a').forEach(a => a.classList.remove('active'));
+  document.getElementById("nav" + id.charAt(0).toUpperCase() + id.slice(1)).classList.add('active');
+  if (id === 'home') renderHome();
+  if (id === 'student') renderStudents();
+  if (id === 'admin') renderAttendance();
 }
 
-// Login
-function togglePassword() { document.getElementById("password").type = document.getElementById("password").type === 'password' ? 'text' : 'password'; }
-
-function login() {
-  const username = document.getElementById("username").value;
-  const password = document.getElementById("password").value;
-  if (!username || !password) { document.getElementById("errorMsg").innerText = "Enter username & password"; return; }
-  currentUser = username;
-  localStorage.setItem("currentUser", username);
-  showSection("dashboard");
-}
-
-// Logout
-function logout() { currentUser = ""; localStorage.removeItem("currentUser"); showSection("login"); }
-
-// Dashboard
-function renderDashboard() {
-  document.getElementById("welcomeMsg").innerText = `Welcome, ${currentUser}`;
+// ----- Home Dashboard -----
+function renderHome() {
   document.getElementById("totalStudents").innerText = students.length;
   const today = new Date().toISOString().split("T")[0];
-  let todayAttendance = 0, absentCount = 0;
-  for (let key in attendance) { if (attendance[key].date === today) { todayAttendance++; if (attendance[key].status === "Absent") absentCount++; } }
-  document.getElementById("attendanceToday").innerText = todayAttendance;
-  document.getElementById("absentStudents").innerText = absentCount;
-  const recentList = document.getElementById("recentList"); recentList.innerHTML = "";
-  for (let key in attendance) {
-    let li = document.createElement("li");
-    li.innerText = `${key.split("_")[0]} - ${attendance[key].status} (${attendance[key].date})`;
-    recentList.appendChild(li);
+  let present = 0, absent = 0;
+  for (let k in attendance) {
+    if (attendance[k].date === today) {
+      if (attendance[k].status === "Present") present++;
+      else absent++;
+    }
   }
+  document.getElementById("attendanceToday").innerText = present;
+  document.getElementById("absentStudents").innerText = absent;
 }
 
-// Students
+// ----- Student CRUD -----
+function addStudent() {
+  let id = document.getElementById("studentId").value.trim();
+  let name = document.getElementById("studentName").value.trim();
+  let cls = document.getElementById("studentClass").value.trim();
+  if (!id || !name || !cls) { alert("Please fill all fields"); return; }
+  students.push({ id, name, cls });
+  localStorage.setItem("students", JSON.stringify(students));
+  alert("Student added! Capture photo now.");
+  document.getElementById("studentId").value = "";
+  document.getElementById("studentName").value = "";
+  document.getElementById("studentClass").value = "";
+  renderStudents();
+}
+
 function renderStudents() {
-  const tbody = document.querySelector("#studentsTable tbody"); tbody.innerHTML = "";
-  students.forEach((s, index) => {
-    let tr = document.createElement("tr");
-    tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td><td>${s.class}</td>
-      <td>
-        <button onclick="editStudent(${index})">✏️</button>
-        <button onclick="deleteStudent(${index})">🗑️</button>
-      </td>`;
-    tbody.appendChild(tr);
+  let grid = document.getElementById("studentsGrid");
+  grid.innerHTML = "";
+  students.forEach(s => {
+    let photo = s.id in studentPhotos ? studentPhotos[s.id] : "https://via.placeholder.com/100";
+    let card = document.createElement("div");
+    card.className = "student-card";
+    card.innerHTML = `
+            <img src="${photo}">
+            <h3>${s.name}</h3>
+            <p>ID: ${s.id}</p>
+            <p>Class: ${s.cls}</p>
+            <button onclick="deleteStudent('${s.id}')">Delete</button>
+        `;
+    grid.appendChild(card);
   });
 }
 
-function showAddStudentForm() { document.getElementById("studentForm").style.display = "block"; }
-function hideAddStudentForm() { document.getElementById("studentForm").style.display = "none"; }
-
-function saveStudent() {
-  const id = document.getElementById("studentId").value;
-  const name = document.getElementById("studentName").value;
-  const sClass = document.getElementById("studentClass").value;
-  if (id && name && sClass) {
-    students.push({ id, name, class: sClass });
-    localStorage.setItem("students", JSON.stringify(students));
-    renderStudents();
-    hideAddStudentForm();
-  } else alert("Fill all fields");
-}
-
-function editStudent(index) {
-  const s = students[index];
-  document.getElementById("studentId").value = s.id;
-  document.getElementById("studentName").value = s.name;
-  document.getElementById("studentClass").value = s.class;
-  students.splice(index, 1);
-  showAddStudentForm();
-}
-
-function deleteStudent(index) { if (confirm("Are you sure?")) { students.splice(index, 1); localStorage.setItem("students", JSON.stringify(students)); renderStudents(); } }
-
 function searchStudent() {
-  const query = document.getElementById("searchStudent").value.toLowerCase();
-  const tbody = document.querySelector("#studentsTable tbody"); tbody.innerHTML = "";
-  students.filter(s => s.name.toLowerCase().includes(query) || s.id.toLowerCase().includes(query))
-    .forEach((s, index) => {
-      let tr = document.createElement("tr");
-      tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td><td>${s.class}</td>
-      <td><button onclick="editStudent(${index})">✏️</button><button onclick="deleteStudent(${index})">🗑️</button></td>`;
-      tbody.appendChild(tr);
+  let query = document.getElementById("searchStudent").value.toLowerCase();
+  let grid = document.getElementById("studentsGrid");
+  grid.innerHTML = "";
+  students.filter(s => s.id.toLowerCase().includes(query) || s.name.toLowerCase().includes(query))
+    .forEach(s => {
+      let photo = s.id in studentPhotos ? studentPhotos[s.id] : "https://via.placeholder.com/100";
+      let card = document.createElement("div");
+      card.className = "student-card";
+      card.innerHTML = `
+                <img src="${photo}">
+                <h3>${s.name}</h3>
+                <p>ID: ${s.id}</p>
+                <p>Class: ${s.cls}</p>
+                <button onclick="deleteStudent('${s.id}')">Delete</button>
+            `;
+      grid.appendChild(card);
     });
 }
 
-// Attendance
+function deleteStudent(id) {
+  if (confirm("Delete this student?")) {
+    students = students.filter(s => s.id !== id);
+    delete studentPhotos[id];
+    localStorage.setItem("students", JSON.stringify(students));
+    localStorage.setItem("studentPhotos", JSON.stringify(studentPhotos));
+    renderStudents();
+  }
+}
+
+// ----- Camera for Register Page -----
+let webcam = document.getElementById("registerWebcam");
+navigator.mediaDevices.getUserMedia({ video: true })
+  .then(stream => { webcam.srcObject = stream; })
+  .catch(() => alert("Camera not accessible. Please allow camera access."));
+
+function capturePhoto() {
+  if (students.length === 0) { alert("Add a student first"); return; }
+  let s = students[students.length - 1];
+  let canvas = document.createElement("canvas");
+  canvas.width = webcam.videoWidth;
+  canvas.height = webcam.videoHeight;
+  canvas.getContext("2d").drawImage(webcam, 0, 0, canvas.width, canvas.height);
+  studentPhotos[s.id] = canvas.toDataURL("image/png");
+  localStorage.setItem("studentPhotos", JSON.stringify(studentPhotos));
+  document.getElementById("photoStatus").innerText = "Photo captured!";
+  renderStudents();
+}
+
+// ----- Attendance -----
 function renderAttendance() {
-  const tbody = document.querySelector("#attendanceTable tbody"); tbody.innerHTML = "";
-  const date = document.getElementById("attendanceDate").value;
+  let container = document.getElementById("attendanceTableContainer");
+  container.innerHTML = "";
+  let date = document.getElementById("attendanceDate").value || new Date().toISOString().split("T")[0];
+
+  let table = document.createElement("table");
+  table.innerHTML = `<thead><tr><th>ID</th><th>Name</th><th>Status</th></tr></thead>`;
+  let tbody = document.createElement("tbody");
+
   students.forEach(s => {
-    const key = s.id + "_" + date;
-    const status = attendance[key]?.status || "Absent";
-    let tr = document.createElement("tr");
-    tr.innerHTML = `<td>${s.id}</td><td>${s.name}</td>
-      <td><select onchange="updateAttendance('${s.id}',this.value)">
-        <option value="Present" ${status === 'Present' ? 'selected' : ''}>Present</option>
-        <option value="Absent" ${status === 'Absent' ? 'selected' : ''}>Absent</option>
-      </select></td>`;
-    tbody.appendChild(tr);
+    let key = s.id + "_" + date;
+    let status = attendance[key]?.status || "Absent";
+    let row = document.createElement("tr");
+    row.innerHTML = `<td>${s.id}</td><td>${s.name}</td>
+            <td>
+                <select onchange="updateAttendance('${s.id}', this.value)">
+                    <option value="Present" ${status === "Present" ? "selected" : ""}>Present</option>
+                    <option value="Absent" ${status === "Absent" ? "selected" : ""}>Absent</option>
+                </select>
+            </td>`;
+    tbody.appendChild(row);
   });
+  table.appendChild(tbody);
+  container.appendChild(table);
 }
 
 function updateAttendance(id, status) {
-  const date = document.getElementById("attendanceDate").value;
-  const key = id + "_" + date;
-  attendance[key] = { status, date };
+  let date = document.getElementById("attendanceDate").value || new Date().toISOString().split("T")[0];
+  attendance[id + "_" + date] = { status, date };
   localStorage.setItem("attendance", JSON.stringify(attendance));
 }
 
-function markAllPresent() { const date = document.getElementById("attendanceDate").value; students.forEach(s => updateAttendance(s.id, "Present")); renderAttendance(); }
-function markAllAbsent() { const date = document.getElementById("attendanceDate").value; students.forEach(s => updateAttendance(s.id, "Absent")); renderAttendance(); }
-
-// Facial Scan Feature
-let webcam = document.getElementById("webcam");
-let canvas = document.getElementById("scanCanvas");
-let ctx = canvas.getContext("2d");
-let scanning = false;
-let lineY = 0;
-let scanInterval;
-
-async function startFaceScan() {
-  document.getElementById("scanStatus").innerText = "Status: Scanning...";
-  scanning = true;
-  try {
-    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-    webcam.srcObject = stream;
-  } catch (err) { alert("Cannot access webcam: " + err); return; }
-  lineY = 0;
-  scanInterval = setInterval(drawScanLine, 20);
+function markAllPresent() {
+  let date = document.getElementById("attendanceDate").value || new Date().toISOString().split("T")[0];
+  students.forEach(s => attendance[s.id + "_" + date] = { status: "Present", date });
+  localStorage.setItem("attendance", JSON.stringify(attendance));
+  renderAttendance();
 }
 
-function drawScanLine() {
-  if (!scanning) return;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "rgba(102,126,234,0.2)";
-  ctx.fillRect(0, lineY, canvas.width, 4);
-  lineY += 2;
-  if (lineY > canvas.height) { lineY = 0; }
+function markAllAbsent() {
+  let date = document.getElementById("attendanceDate").value || new Date().toISOString().split("T")[0];
+  students.forEach(s => attendance[s.id + "_" + date] = { status: "Absent", date });
+  localStorage.setItem("attendance", JSON.stringify(attendance));
+  renderAttendance();
 }
 
-function stopFaceScan() {
-  scanning = false; clearInterval(scanInterval); ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (webcam.srcObject) webcam.srcObject.getTracks().forEach(track => track.stop());
-  document.getElementById("scanStatus").innerText = "Status: Done";
-}
+// ----- Face Scanning Animation -----
+let scanVideo = document.getElementById("webcam");
+let scanCanvas = document.getElementById("scanCanvas");
+let scanCtx = scanCanvas.getContext("2d");
 
-// Initialize
-if (currentUser) showSection("dashboard"); else showSection("login");
+navigator.mediaDevices.getUserMedia({ video: true })
+  .then(stream => { scanVideo.srcObject = stream; })
+  .catch(() => document.getElementById("scanStatus").innerText = "Camera not accessible");
+
+function animateScan() {
+  scanCtx.clearRect(0, 0, scanCanvas.width, scanCanvas.height);
+  let lines = 6;
+  for (let i = 0; i < lines; i++) {
+    scanCtx.strokeStyle = "#d4af37";
+    scanCtx.lineWidth = 2;
+    scanCtx.beginPath();
+    scanCtx.moveTo(0, i * (scanCanvas.height / lines));
+    scanCtx.lineTo(scanCanvas.width, i * (scanCanvas.height / lines));
+    scanCtx.stroke();
+  }
+  requestAnimationFrame(animateScan);
+}
+animateScan();
+
+// ----- Initialize -----
+renderHome();
+renderStudents();
+renderAttendance();

@@ -3,125 +3,99 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Smart Attendance System</title>
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script defer src="script.js"></script>
 </head>
 
 <body>
 
   <!-- Navigation -->
   <nav>
-    <ul>
-      <li><a href="#" onclick="showSection('dashboard')">Dashboard</a></li>
-      <li><a href="#" onclick="showSection('students')">Students</a></li>
-      <li><a href="#" onclick="showSection('attendance')">Attendance</a></li>
-      <li><a href="#" onclick="logout()">Logout</a></li>
-    </ul>
+    <div class="nav-container">
+      <div class="logo">Smart Attendance</div>
+      <ul>
+        <li><a href="#" onclick="showSection('home')" id="navHome" class="active">Home</a></li>
+        <li><a href="#" onclick="showSection('register')" id="navRegister">Register</a></li>
+        <li><a href="#" onclick="showSection('student')" id="navStudent">Student</a></li>
+        <li><a href="#" onclick="showSection('admin')" id="navAdmin">Admin</a></li>
+      </ul>
+    </div>
   </nav>
 
-  <!-- Login Section -->
-  <section id="login" class="page active">
-    <div class="login-container">
-      <h2>Smart Attendance System</h2>
-      <div class="login-form">
-        <input type="text" id="username" placeholder="Username">
-        <input type="password" id="password" placeholder="Password">
-        <label><input type="checkbox" onclick="togglePassword()"> Show Password</label>
-        <label><input type="checkbox" id="rememberMe"> Remember Me</label>
-        <button onclick="login()">Login</button>
-        <p id="errorMsg" class="error"></p>
+  <!-- Pages -->
+  <section id="home" class="page active">
+    <div class="dashboard">
+      <div class="card">
+        <div class="icon">👥</div>
+        <div class="info">
+          <h2>Total Students</h2>
+          <span id="totalStudents">0</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="icon">✅</div>
+        <div class="info">
+          <h2>Present Today</h2>
+          <span id="attendanceToday">0</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="icon">❌</div>
+        <div class="info">
+          <h2>Absent Today</h2>
+          <span id="absentStudents">0</span>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Dashboard Section -->
-  <section id="dashboard" class="page">
-    <div class="container">
-      <h1 id="welcomeMsg">Welcome</h1>
-      <div class="stats">
-        <div class="card">
-          <h3>Total Students</h3>
-          <p id="totalStudents">0</p>
-        </div>
-        <div class="card">
-          <h3>Attendance Today</h3>
-          <p id="attendanceToday">0</p>
-        </div>
-        <div class="card">
-          <h3>Absent Students</h3>
-          <p id="absentStudents">0</p>
-        </div>
-      </div>
-      <div class="recent">
-        <h3>Recent Attendance</h3>
-        <ul id="recentList"></ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- Students Section -->
-  <section id="students" class="page">
-    <div class="container">
-      <h1>Students List</h1>
-      <button onclick="showAddStudentForm()">Add New Student</button>
-      <input type="text" id="searchStudent" placeholder="Search Students..." onkeyup="searchStudent()">
-
-      <table id="studentsTable">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Class</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-
-      <div id="studentForm" class="modal">
-        <h3>Add/Edit Student</h3>
-        <input type="text" id="studentId" placeholder="ID">
-        <input type="text" id="studentName" placeholder="Name">
+  <section id="register" class="page">
+    <div class="register-container">
+      <div class="form-section">
+        <h2>Register Student</h2>
+        <input type="text" id="studentId" placeholder="Student ID">
+        <input type="text" id="studentName" placeholder="Student Name">
         <input type="text" id="studentClass" placeholder="Class">
-        <button onclick="saveStudent()">Save</button>
-        <button onclick="hideAddStudentForm()">Cancel</button>
+        <button onclick="addStudent()">Register Student</button>
+      </div>
+      <div class="camera-section">
+        <h2>Capture Photo</h2>
+        <video id="registerWebcam" autoplay muted></video>
+        <button onclick="capturePhoto()">Take Photo</button>
+        <p id="photoStatus">No photo captured</p>
       </div>
     </div>
   </section>
 
-  <!-- Attendance Section -->
-  <section id="attendance" class="page">
-    <div class="container">
-      <h1>Mark Attendance</h1>
-      <input type="date" id="attendanceDate" value="">
-      <button onclick="markAllPresent()">Mark All Present</button>
-      <button onclick="markAllAbsent()">Mark All Absent</button>
+  <section id="student" class="page">
+    <h2>Students</h2>
+    <input type="text" id="searchStudent" onkeyup="searchStudent()" placeholder="Search student by name or ID">
+    <div class="students-grid" id="studentsGrid"></div>
+  </section>
 
-      <table id="attendanceTable">
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Name</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
-
-      <!-- Facial Scan Feature -->
-      <h2>Face Scan Attendance</h2>
-      <div class="face-scan-container">
-        <video id="webcam" autoplay muted playsinline width="400" height="300"></video>
-        <canvas id="scanCanvas" width="400" height="300"></canvas>
-        <button onclick="startFaceScan()">Start Face Scan</button>
+  <section id="admin" class="page">
+    <div class="admin-container">
+      <div class="attendance-section">
+        <h2>Attendance</h2>
+        <label>Date: <input type="date" id="attendanceDate" onchange="renderAttendance()"></label>
+        <div class="attendance-buttons">
+          <button onclick="markAllPresent()">Mark All Present</button>
+          <button onclick="markAllAbsent()">Mark All Absent</button>
+        </div>
+        <div id="attendanceTableContainer"></div>
       </div>
-      <p id="scanStatus">Status: Waiting</p>
+      <div class="scan-section">
+        <h2>Face Scanning</h2>
+        <p id="scanStatus">Waiting to scan...</p>
+        <div class="face-scan-container">
+          <video id="webcam" autoplay muted></video>
+          <canvas id="scanCanvas"></canvas>
+        </div>
+      </div>
     </div>
   </section>
 
-  <script src="script.js"></script>
 </body>
 
 </html>
